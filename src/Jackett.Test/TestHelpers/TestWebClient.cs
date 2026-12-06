@@ -15,6 +15,9 @@ namespace Jackett.Test.TestHelpers
     public class TestWebClient : WebClient
     {
         private readonly Dictionary<string, WebResult> _requestCallbacks = new Dictionary<string, WebResult>();
+        private readonly List<WebRequest> _requests = new List<WebRequest>();
+
+        public IReadOnlyList<WebRequest> Requests => _requests;
 
         public TestWebClient() : base(null, null, null, new ServerConfig(null))
         {
@@ -24,6 +27,8 @@ namespace Jackett.Test.TestHelpers
             : base(p, l, c, sc)
         {
         }
+
+        public void RegisterResponse(string requestUrl, WebResult response) => _requestCallbacks.Add(requestUrl, response);
 
         public void RegisterRequestCallback(string requestUrl, string responseFileName)
         {
@@ -38,6 +43,7 @@ namespace Jackett.Test.TestHelpers
 
         public override Task<WebResult> GetResultAsync(WebRequest request)
         {
+            _requests.Add(request);
             if (_requestCallbacks.ContainsKey(request.Url))
                 return Task.Factory.StartNew(
                     () =>

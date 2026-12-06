@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
 using Jackett.Common.Helpers;
 using Jackett.Common.Models;
+using Jackett.Common.Utils.Clients;
 using Jackett.Test.TestHelpers;
 using NLog;
 using NUnit.Framework;
@@ -277,6 +280,34 @@ namespace Jackett.Test.Common.Indexers
             Assert.AreEqual(2, torznabCats.Count);
             Assert.AreEqual(1030, torznabCats[0]);
             Assert.AreEqual(137107, torznabCats[1]);
+        }
+
+        [Test]
+        public async Task TestFollowIfRedirectKeepsCustomHeaders()
+        {
+            var client = new TestWebClient();
+            client.RegisterResponse("https://test.link/next", new WebResult { Status = HttpStatusCode.OK });
+            var indexer = new TestWebIndexer(_logger, client);
+            var headers = new Dictionary<string, string>
+            {
+                { "User-Agent", "CustomAgent/1.0" },
+                { "X-Test", "value" }
+            };
+
+            var response = await indexer._FollowIfRedirect(new WebResult
+            {
+                Status = HttpStatusCode.Found,
+                RedirectingTo = "https://test.link/next"
+            }, headers);
+
+            Assert.AreEqual(HttpStatusCode.OK, response.Status);
+            Assert.AreEqual(1, client.Requests.Count);
+            Assert.AreEqual("https://test.link/next", client.Requests[0].Url);
+            Assert.AreEqual("CustomAgent/1.0", client.Requests[0].Headers["user-agent"]);
+            Assert.AreEqual("value", client.Requests[0].Headers["x-test"]);
+
+            headers["User-Agent"] = "Mutated";
+            Assert.AreEqual("CustomAgent/1.0", client.Requests[0].Headers["user-agent"]);
         }
     }
 }

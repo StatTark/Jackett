@@ -549,7 +549,7 @@ namespace Jackett.Common.Indexers
 
             if (response.IsRedirect)
             {
-                response = await FollowIfRedirect(response);
+                response = await FollowIfRedirect(response, headers: headers);
             }
 
             if (response.IsRedirect)
@@ -558,7 +558,7 @@ namespace Jackett.Common.Indexers
                 if (redirectingTo.Scheme == "magnet")
                     return Encoding.UTF8.GetBytes(redirectingTo.OriginalString);
 
-                response = await FollowIfRedirect(response);
+                response = await FollowIfRedirect(response, headers: headers);
             }
 
             if (response.Status != System.Net.HttpStatusCode.OK && response.Status != System.Net.HttpStatusCode.Continue && response.Status != System.Net.HttpStatusCode.PartialContent)
@@ -661,7 +661,7 @@ namespace Jackett.Common.Indexers
 
             if (response.IsRedirect)
             {
-                response = await FollowIfRedirect(response, request.Url, redirectUrlOverride, response.Cookies, accumulateCookies);
+                response = await FollowIfRedirect(response, request.Url, redirectUrlOverride, response.Cookies, accumulateCookies, headers: headers);
             }
 
             if (returnCookiesFromFirstCall)
@@ -685,7 +685,7 @@ namespace Jackett.Common.Indexers
             }
         }
 
-        protected async Task<WebResult> FollowIfRedirect(WebResult response, string referrer = null, string overrideRedirectUrl = null, string overrideCookies = null, bool accumulateCookies = false, int maxRedirects = 5)
+        protected async Task<WebResult> FollowIfRedirect(WebResult response, string referrer = null, string overrideRedirectUrl = null, string overrideCookies = null, bool accumulateCookies = false, int maxRedirects = 5, Dictionary<string, string> headers = null)
         {
             for (var i = 0; i < maxRedirects; i++)
             {
@@ -700,7 +700,7 @@ namespace Jackett.Common.Indexers
                     break;
                 }
 
-                response = await DoFollowIfRedirect(response, referrer, overrideRedirectUrl, overrideCookies, accumulateCookies);
+                response = await DoFollowIfRedirect(response, referrer, overrideRedirectUrl, overrideCookies, accumulateCookies, headers);
 
                 if (accumulateCookies)
                 {
@@ -742,7 +742,7 @@ namespace Jackett.Common.Indexers
             }
         }
 
-        private async Task<WebResult> DoFollowIfRedirect(WebResult incomingResponse, string referrer = null, string overrideRedirectUrl = null, string overrideCookies = null, bool accumulateCookies = false)
+        private async Task<WebResult> DoFollowIfRedirect(WebResult incomingResponse, string referrer = null, string overrideRedirectUrl = null, string overrideCookies = null, bool accumulateCookies = false, Dictionary<string, string> headers = null)
         {
             if (incomingResponse.IsRedirect)
             {
@@ -761,7 +761,10 @@ namespace Jackett.Common.Indexers
                     Url = overrideRedirectUrl ?? incomingResponse.RedirectingTo,
                     Referer = referrer,
                     Cookies = redirRequestCookies,
-                    Encoding = Encoding
+                    Encoding = Encoding,
+                    Headers = headers != null
+                        ? new Dictionary<string, string>(headers, StringComparer.InvariantCultureIgnoreCase)
+                        : null
                 });
 
                 return redirectedResponse;

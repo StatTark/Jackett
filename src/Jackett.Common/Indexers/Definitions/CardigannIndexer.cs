@@ -907,7 +907,7 @@ namespace Jackett.Common.Indexers.Definitions
             {
                 logger.Warn("Redirected to {0} from test login request", testResult.RedirectingTo);
 
-                testResult = await FollowIfRedirect(testResult, loginTestUrl, overrideCookies: testResult.Cookies, accumulateCookies: true, maxRedirects: 1);
+                testResult = await FollowIfRedirect(testResult, loginTestUrl, overrideCookies: testResult.Cookies, accumulateCookies: true, maxRedirects: 1, headers: headers);
             }
 
             if (testResult.IsRedirect)
@@ -1030,7 +1030,7 @@ namespace Jackett.Common.Indexers.Definitions
             // Some sites have a temporary redirect before the login page, we need to process it.
             if (Definition.Followredirect)
             {
-                landingResult = await FollowIfRedirect(landingResult, loginUrl.AbsoluteUri, overrideCookies: landingResult.Cookies, accumulateCookies: true);
+                landingResult = await FollowIfRedirect(landingResult, loginUrl.AbsoluteUri, overrideCookies: landingResult.Cookies, accumulateCookies: true, headers: headers);
             }
 
             var hasCaptcha = false;
@@ -1607,7 +1607,7 @@ namespace Jackett.Common.Indexers.Definitions
 
                 if (response.IsRedirect && SearchPath.Followredirect)
                 {
-                    response = await FollowIfRedirect(response);
+                    response = await FollowIfRedirect(response, headers: headers);
                 }
 
                 var results = response.ContentString;
@@ -1625,7 +1625,7 @@ namespace Jackett.Common.Indexers.Definitions
 
                         if (response.IsRedirect && SearchPath.Followredirect)
                         {
-                            response = await FollowIfRedirect(response);
+                            response = await FollowIfRedirect(response, headers: headers);
                         }
 
                         results = response.ContentString;
@@ -1806,7 +1806,7 @@ namespace Jackett.Common.Indexers.Definitions
 
                                 if (response.IsRedirect && SearchPath.Followredirect)
                                 {
-                                    response = await FollowIfRedirect(response);
+                                    response = await FollowIfRedirect(response, headers: headers);
                                 }
 
                                 results = response.ContentString;

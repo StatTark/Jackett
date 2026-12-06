@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Jackett.Common.Indexers;
 using Jackett.Common.Models;
 using Jackett.Common.Models.IndexerConfig;
+using Jackett.Common.Utils.Clients;
 using Newtonsoft.Json.Linq;
 using NLog;
 
@@ -31,8 +32,8 @@ namespace Jackett.Test.TestHelpers
 
         public override TorznabCapabilities TorznabCaps { get; protected set; } = new TorznabCapabilities();
 
-        public TestWebIndexer(Logger logger)
-            : base(client: null, configService: null, logger: logger, configData: new ConfigurationData(), p: null, cacheService: null)
+        public TestWebIndexer(Logger logger, WebClient client = null)
+            : base(client: client, configService: null, logger: logger, configData: new ConfigurationData(), p: null, cacheService: null)
         {
         }
 
@@ -43,6 +44,9 @@ namespace Jackett.Test.TestHelpers
 
         ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
         // public methods to test private methods
+        public Task<WebResult> _FollowIfRedirect(WebResult response, Dictionary<string, string> headers) =>
+            FollowIfRedirect(response, headers: headers);
+
         public void SetType(string type) => Type = type;
 
         public IEnumerable<ReleaseInfo> _FilterResults(TorznabQuery query, IEnumerable<ReleaseInfo> results) =>
